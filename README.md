@@ -1,20 +1,45 @@
-# PatchJudge
+![PatchJudge — Compare patches with pytest](docs/banner.svg)
 
-**Compare Python patches against the same regression suite.**
+[![Checks](https://github.com/sale7205/PatchJudge/actions/workflows/test.yml/badge.svg)](https://github.com/sale7205/PatchJudge/actions/workflows/test.yml)
+![Python](https://img.shields.io/badge/Python-3.12--3.14-376998)
+[![MCP](https://img.shields.io/badge/MCP-stdio-246b64)](#codex-and-mcp)
+[![MIT](https://img.shields.io/badge/license-MIT-56647a)](LICENSE)
 
-[Quickstart](#quickstart) · [Measured results](benchmark.json) · [Skill](plugin/skills/patch-judge/SKILL.md) · [Source](plugin/engine.py) · [MIT](LICENSE)
+Run competing Python diffs in fresh working copies. PatchJudge compares outcomes by test ID and names a winner only when exactly one candidate passes every observed case.
+
+[Quickstart](#quickstart) · [Benchmark](#benchmark) · [CLI](#cli) · [Codex and MCP](#codex-and-mcp) · [Source](plugin/engine.py)
 
 ## Quickstart
 
-From this folder on macOS or Linux, run the bundled example.
+Run the self-contained example on macOS or Linux with Git and either uv or Python 3 with pip and venv.
 
 ```sh
+git clone https://github.com/sale7205/PatchJudge.git
+cd PatchJudge
 ./run benchmark
 ```
 
-Three actual patches ran against five boundary tests each. The two partial fixes passed four cases each. Only the two-sided clamp passed all five. The [fixture](plugin/checks.py) uses synthetic inputs. These checks exercise deterministic logic. They do not measure live model quality.
+The first run downloads locked dependencies and sets up a local environment. The launcher installs uv locally if needed. The CLI works without a model or API key.
 
-## Use your own data
+## Benchmark
+
+### Which patch handles both boundaries?
+
+The fixture asks three patches to keep a number between 0 and 10. All three pass the middle cases. Two inputs separate them.
+
+| Candidate | Input −1 | Input 11 | Tests passed |
+| --- | --- | --- | ---: |
+| Lower bound only | Pass | Fail | 4/5 |
+| Upper bound only | Fail | Pass | 4/5 |
+| Both bounds | Pass | Pass | **5/5** |
+
+A tie returns a null winner. Missing and skipped tests cannot count as passes. Review the patches for changes to the tests before relying on the result.
+
+[Raw JSON](benchmark.json) · [Reproduce the fixture](plugin/checks.py)
+
+The benchmark uses synthetic inputs to test deterministic behavior. It does not measure model accuracy.
+
+## CLI
 
 ```sh
 ./run --trusted ./project first.patch second.patch
@@ -22,26 +47,44 @@ Three actual patches ran against five boundary tests each. The two partial fixes
 
 Requires Git and a pytest-compatible project. Each diff runs in a temporary copy with a 120-second pytest timeout. Copies are not security sandboxes. Use trusted code only. The test environment must contain all project dependencies. A patch can change tests, so review diffs first.
 
-## Codex skill and MCP server
+## Codex and MCP
+
+From the repository root, install the [Codex skill](plugin/skills/patch-judge/SKILL.md) and its local MCP server together.
 
 ```sh
 codex plugin marketplace add "$PWD"
 codex plugin add patch-judge@patch-judge-tools
 ```
 
-Start a new session and ask the agent to use `$patch-judge`. For another MCP client use the absolute path to `run` as the command and `["serve"]` as arguments. The MCP interface accepts structured data. File handling and local execution belong to the CLI. Your host model supplies the reasoning.
+In a new session, try this prompt.
 
-Use rank_candidates with candidate names mapped to test IDs and their passed, failed, skipped or error outcomes.
+> Use `$patch-judge` to compare two trusted patches against the issue, identify the tests on which they disagree and propose a missing edge case.
 
-Read the issue and propose an edge test that fails before the fix. Check that all patches leave the tests and harness intact. Run only authorized, trusted candidates. Compare disagreements using the test IDs. Report ties and missing coverage explicitly. A single clean candidate still needs review against the issue.
+Use `rank_candidates` with candidate names mapped to test IDs and their passed, failed, skipped or error outcomes.
+
+Other MCP clients can start the server over stdio with this configuration. Replace the path with the absolute location of your checkout.
+
+```json
+{
+  "mcpServers": {
+    "patch-judge": {
+      "command": "/absolute/path/to/PatchJudge/run",
+      "args": [
+        "serve"
+      ]
+    }
+  }
+}
+```
+
+The MCP tools process structured inputs. Use the CLI for local files and the host model for interpretation.
 
 ## Development
 
-Use Python 3 with venv and pip or an existing uv installation. On first launch the script installs uv locally if needed. uv resolves a compatible Python runtime and installs the locked packages. Initial setup needs network access. No model key is required for the CLI.
-
 ```sh
 ./run test
-./run benchmark
+./run benchmark > result.json
+diff -u benchmark.json result.json
 ```
 
-The tests exercise the benchmark, edge cases and a real client connected to the server over stdio. CI runs the suite on Linux and compares benchmark output with the committed report.
+The [test suite](plugin/test_plugin.py) connects a real MCP client over stdio. [CI](.github/workflows/test.yml) also checks that the generated results match the committed benchmark on Linux.
