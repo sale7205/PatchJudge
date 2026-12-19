@@ -1,0 +1,14 @@
+{
+  "candidates": 3,
+  "tests_per_candidate": 5,
+  "passed": {
+    "floor": 4,
+    "ceiling": 4,
+    "both": 5
+  },
+  "winner": "both",
+  "disagreements": [
+    "test_logic::test_clamp[-1]",
+    "test_logic::test_clamp[11]"
+  ]
+}

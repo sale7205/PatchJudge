@@ -1,0 +1,20 @@
+{
+  "name": "patch-judge-tools",
+  "interface": {
+    "displayName": "PatchJudge"
+  },
+  "plugins": [
+    {
+      "name": "patch-judge",
+      "source": {
+        "source": "local",
+        "path": "./plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

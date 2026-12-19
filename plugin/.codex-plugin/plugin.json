@@ -1,0 +1,13 @@
+{
+  "name": "patch-judge",
+  "version": "0.1.0",
+  "description": "PatchJudge local analysis toolkit",
+  "license": "MIT",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "PatchJudge",
+    "shortDescription": "Run PatchJudge analysis locally",
+    "category": "Developer Tools"
+  }
+}
